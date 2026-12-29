@@ -1,14 +1,16 @@
 {
-  "id": 3,
+  "id": 0,
   "enabled": false,
-  "title": "测试",
-  "content": "测试",
+  "title": "",
+  "content": "",
   "url": "",
+  "pinned": false,
   "latestVersion": "2.0.0",
   "mirrors": [
     "https:\/\/ghfast.top\/",
     "https:\/\/gh-proxy.com\/",
     "https:\/\/ghproxy.net\/",
     "https:\/\/mirror.ghproxy.com\/"
-  ]
+  ],
+  "notices": []
 }

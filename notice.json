@@ -4,7 +4,7 @@
   "title": "公告",
   "content": "全新版本就绪了可在设置更新v2.7版本",
   "url": "",
-  "pinned": true,
+  "pinned": false,
   "latestVersion": "2.0.0",
   "mirrors": [
     "https:\/\/ghfast.top\/",
@@ -18,7 +18,7 @@
       "title": "公告",
       "content": "全新版本就绪了可在设置更新v2.7版本",
       "url": "",
-      "pinned": true,
+      "pinned": false,
       "enabled": true,
       "createdAt": 1798560941828
     }

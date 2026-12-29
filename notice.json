@@ -1,10 +1,10 @@
 {
-  "id": 1,
-  "enabled": true,
-  "title": "公告",
-  "content": "全新版本就绪了可在设置更新v2.7版本",
+  "id": 0,
+  "enabled": false,
+  "title": "",
+  "content": "",
   "url": "",
-  "pinned": true,
+  "pinned": false,
   "latestVersion": "2.0.0",
   "mirrors": [
     "https:\/\/ghfast.top\/",
@@ -12,15 +12,5 @@
     "https:\/\/ghproxy.net\/",
     "https:\/\/mirror.ghproxy.com\/"
   ],
-  "notices": [
-    {
-      "id": 1,
-      "title": "公告",
-      "content": "全新版本就绪了可在设置更新v2.7版本",
-      "url": "",
-      "pinned": true,
-      "enabled": true,
-      "createdAt": 1798560941828
-    }
-  ]
+  "notices": []
 }

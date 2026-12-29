@@ -1,5 +1,5 @@
 {
-  "id": 1,
+  "id": 0,
   "enabled": false,
   "title": "",
   "content": "",
@@ -12,15 +12,5 @@
     "https:\/\/ghproxy.net\/",
     "https:\/\/mirror.ghproxy.com\/"
   ],
-  "notices": [
-    {
-      "id": 1,
-      "title": "测试",
-      "content": "测试",
-      "url": "",
-      "pinned": false,
-      "enabled": false,
-      "createdAt": 1798556500273
-    }
-  ]
+  "notices": []
 }

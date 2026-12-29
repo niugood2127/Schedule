@@ -21,15 +21,6 @@
       "pinned": true,
       "enabled": true,
       "createdAt": 1798561571337
-    },
-    {
-      "id": 98561811,
-      "title": "公告",
-      "content": "测试",
-      "url": "",
-      "pinned": false,
-      "enabled": true,
-      "createdAt": 1798561811998
     }
   ]
 }

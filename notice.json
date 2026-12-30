@@ -5,9 +5,9 @@
   "content": "",
   "url": "",
   "pinned": false,
-  "latestVersion": "3.8.0",
-  "updateMode": "none",
-  "updateNotes": "",
+  "latestVersion": "3.8.1",
+  "updateMode": "optional",
+  "updateNotes": "本次跟新修复了已知bug，修复了跟新之后原安装存留问题。",
   "mirrors": [
     "https:\/\/ghfast.top\/",
     "https:\/\/gh-proxy.com\/",

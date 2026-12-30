@@ -1,8 +1,8 @@
 {
-  "id": 98636790,
-  "enabled": true,
-  "title": "测试",
-  "content": "测试",
+  "id": 0,
+  "enabled": false,
+  "title": "",
+  "content": "",
   "url": "",
   "pinned": false,
   "latestVersion": "3.8.0",
@@ -14,15 +14,5 @@
     "https:\/\/ghproxy.net\/",
     "https:\/\/mirror.ghproxy.com\/"
   ],
-  "notices": [
-    {
-      "id": 98636790,
-      "title": "测试",
-      "content": "测试",
-      "url": "",
-      "pinned": false,
-      "enabled": true,
-      "createdAt": 1798636790959
-    }
-  ]
+  "notices": []
 }

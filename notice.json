@@ -6,6 +6,8 @@
   "url": "",
   "pinned": true,
   "latestVersion": "2.0.0",
+  "updateMode": "optional",
+  "updateNotes": "",
   "statsUrl": "https:\/\/sbzqptrqmcmoduohngrn.supabase.co",
   "statsAnonKey": "sb_publishable_EJ_hVEuhe5mMZLPDuHBYNA_EFKQLelm",
   "mirrors": [

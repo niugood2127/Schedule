@@ -1,20 +1,28 @@
 {
-  "id": 0,
-  "enabled": false,
-  "title": "",
-  "content": "",
+  "id": 98622558,
+  "enabled": true,
+  "title": "11",
+  "content": "11",
   "url": "",
   "pinned": false,
   "latestVersion": "3.8.0",
-  "updateMode": "force",
-  "updateNotes": "大版本跟新",
-  "statsUrl": "https:\/\/sbzqptrqmcmoduohngrn.supabase.co",
-  "statsAnonKey": "sb_publishable_EJ_hVEuhe5mMZLPDuHBYNA_EFKQLelm",
+  "updateMode": "none",
+  "updateNotes": "",
   "mirrors": [
     "https:\/\/ghfast.top\/",
     "https:\/\/gh-proxy.com\/",
     "https:\/\/ghproxy.net\/",
     "https:\/\/mirror.ghproxy.com\/"
   ],
-  "notices": []
+  "notices": [
+    {
+      "id": 98622558,
+      "title": "11",
+      "content": "11",
+      "url": "",
+      "pinned": false,
+      "enabled": true,
+      "createdAt": 1798622558277
+    }
+  ]
 }

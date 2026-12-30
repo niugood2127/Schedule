@@ -1,8 +1,8 @@
 {
-  "id": 98561571,
-  "enabled": true,
-  "title": "公告",
-  "content": "全新版本v2.7登场了，进入设置可以更新到最新版本，网络慢请等待",
+  "id": 0,
+  "enabled": false,
+  "title": "",
+  "content": "",
   "url": "",
   "pinned": false,
   "latestVersion": "3.2.0",
@@ -16,15 +16,5 @@
     "https:\/\/ghproxy.net\/",
     "https:\/\/mirror.ghproxy.com\/"
   ],
-  "notices": [
-    {
-      "id": 98561571,
-      "title": "公告",
-      "content": "全新版本v2.7登场了，进入设置可以更新到最新版本，网络慢请等待",
-      "url": "",
-      "pinned": false,
-      "enabled": true,
-      "createdAt": 1798561571337
-    }
-  ]
+  "notices": []
 }

@@ -1,8 +1,8 @@
 {
-  "id": 98622558,
-  "enabled": true,
-  "title": "11",
-  "content": "11",
+  "id": 0,
+  "enabled": false,
+  "title": "",
+  "content": "",
   "url": "",
   "pinned": false,
   "latestVersion": "3.8.0",
@@ -14,15 +14,5 @@
     "https:\/\/ghproxy.net\/",
     "https:\/\/mirror.ghproxy.com\/"
   ],
-  "notices": [
-    {
-      "id": 98622558,
-      "title": "11",
-      "content": "11",
-      "url": "",
-      "pinned": false,
-      "enabled": true,
-      "createdAt": 1798622558277
-    }
-  ]
+  "notices": []
 }

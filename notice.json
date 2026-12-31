@@ -6,8 +6,8 @@
   "url": "",
   "pinned": false,
   "latestVersion": "3.8.2",
-  "updateMode": "none",
-  "updateNotes": "本次跟新修复了已知bug",
+  "updateMode": "optional",
+  "updateNotes": "​新增「移动单节课」与「复制」功能（移动后原位置灰显已移动）\n\n​导入页放大提示并新增右下角「＋」一键导出课表\n\n​修复更新重下、空间越用越大及引导箭头错位等 Bug",
   "statsUrl": "https:\/\/stats.21272026.xyz",
   "statsAnonKey": "sb_publishable_EJ_hVEuhe5mMZLPDuHBYNA_EFKQLelm",
   "mirrors": [

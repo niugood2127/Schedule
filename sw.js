@@ -1,4 +1,4 @@
-const CACHE_NAME = 'campus-schedule-pwa-v1.1.1';
+const CACHE_NAME = 'campus-schedule-pwa-v1.1.2';
 const CORE_ASSETS = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -21,15 +21,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Stale-While-Revalidate: 优先从本地缓存秒开，同时在后台静默拉取新版更新缓存
   event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.status === 200) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(req).then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) {
+              cache.put(req, res.clone());
+            }
+            return res;
+          })
+          .catch(() => cached || cache.match('/index.html'));
+
+        if (cached) {
+          event.waitUntil(networkFetch);
+          return cached;
         }
-        return res;
+        return networkFetch;
       })
-      .catch(() => caches.match(req).then((r) => r || caches.match('/index.html')))
+    )
   );
 });

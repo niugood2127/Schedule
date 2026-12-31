@@ -267,7 +267,30 @@
     .gate-input:focus { border-color: var(--accent); }
     .gate-err { font-size: 12px; color: var(--danger); min-height: 18px; margin-bottom: 6px; }
 
+    html:not(.is-activated) #activationGate { display: flex !important; }
+    html:not(.is-activated) .app-header,
+    html:not(.is-activated) .page,
+    html:not(.is-activated) .tabbar,
+    html:not(.is-activated) nav { display: none !important; }
+    html.is-activated #activationGate { display: none !important; }
+    .gate-tip {
+      margin: -6px 0 14px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: left;
+    }
   </style>
+  <script>
+    try {
+      if ((localStorage.getItem('kb_pwa_activated_code') || '').trim()) {
+        document.documentElement.classList.add('is-activated');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
 
@@ -277,9 +300,10 @@
     <div class="gate-icon">🔐</div>
     <h2>大学课表 · 校园激活</h2>
     <p>首次使用请输入管理员下发的随机激活码（云端核销，激活一次后本机永久免输）。</p>
+    <div class="gate-tip" id="gateStandaloneTip" style="display:none;">💡 建议 iPhone 先点底部「分享 → 添加到主屏幕」，再从桌面图标打开输入激活码，避免切换桌面图标后重复激活。</div>
     <input class="gate-input" id="gateCodeInput" type="text" placeholder="请输入激活码（如 K8M4-92PX）" autocomplete="off" onkeydown="if(event.key==='Enter')submitActivationCode()" />
     <div class="gate-err" id="gateErrorMsg"></div>
-    <button class="btn" onclick="submitActivationCode()">立即激活进入</button>
+    <button class="btn" id="gateSubmitBtn" onclick="submitActivationCode()">立即激活进入</button>
   </div>
 </div>
 
@@ -375,7 +399,7 @@
 
   <div class="card">
     <h3>⚙️ 数据与版本</h3>
-    <p id="aboutStatsInfo">当前版本：iOS-PWA-1.1.1 · 数据仅保存在本机浏览器中</p>
+    <p id="aboutStatsInfo">当前版本：iOS-PWA-1.1.2 · 数据仅保存在本机浏览器中</p>
     <div class="btn-row">
       <button class="btn outline" onclick="localStorage.removeItem(LS.ACTIVATED_CODE);updateGateVisibility();toast('已重置激活状态')">🔐 重新验证激活码</button>
       <button class="btn danger" onclick="clearAllCourses()">🗑️ 清空全部课程</button>
@@ -444,7 +468,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VERSION = 'iOS-PWA-1.1.1';
+const APP_VERSION = 'iOS-PWA-1.1.2';
 const GITHUB_REPO = 'niugood2127/Schedule';
 const DEFAULT_MIRRORS = [
   'https://ghfast.top/',
@@ -1061,9 +1085,15 @@ function isActivated() {
   return Boolean((localStorage.getItem(LS.ACTIVATED_CODE) || '').trim());
 }
 function updateGateVisibility() {
+  const active = isActivated();
+  document.documentElement.classList.toggle('is-activated', active);
   const gate = document.getElementById('activationGate');
-  if (!gate) return;
-  gate.classList.toggle('show', !isActivated());
+  if (gate) gate.classList.toggle('show', !active);
+  const tip = document.getElementById('gateStandaloneTip');
+  if (tip) {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    tip.style.display = (!active && !standalone) ? 'block' : 'none';
+  }
 }
 async function ensureStatsConfigLoaded() {
   let url = localStorage.getItem(LS.STATS_URL) || '';
@@ -1077,13 +1107,16 @@ async function ensureStatsConfigLoaded() {
 async function submitActivationCode() {
   const input = document.getElementById('gateCodeInput');
   const errEl = document.getElementById('gateErrorMsg');
+  const btn = document.getElementById('gateSubmitBtn');
   const val = (input.value || '').trim().toUpperCase();
   if (!val) {
+    errEl.style.color = 'var(--danger)';
     errEl.textContent = '请输入激活码';
     return;
   }
+  if (btn) { btn.disabled = true; btn.textContent = '正在云端核销...'; }
   errEl.style.color = 'var(--sub)';
-  errEl.textContent = '正在云端核销激活码，请稍候...';
+  errEl.textContent = '正在连接云端核销激活码，请稍候...';
   try {
     const cfg = await ensureStatsConfigLoaded();
     if (!cfg.url || !cfg.key) {
@@ -1116,6 +1149,8 @@ async function submitActivationCode() {
   } catch (e) {
     errEl.style.color = 'var(--danger)';
     errEl.textContent = '网络请求失败，请检查网络连接后重试';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '立即激活进入'; }
   }
 }
 

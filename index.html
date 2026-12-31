@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="大学课表" />
+  <meta name="theme-color" content="#0EA5E9" id="metaThemeColor" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon-512.png" />
+  <title>大学课表</title>
+  <style>
+    :root {
+      --bg: #F3F6FA;
+      --card: rgba(255, 255, 255, 0.90);
+      --card-solid: #FFFFFF;
+      --text: #0F172A;
+      --sub: #64748B;
+      --line: rgba(15, 23, 42, 0.08);
+      --accent: #0EA5E9;
+      --accent-soft: rgba(14, 165, 233, 0.12);
+      --danger: #EF4444;
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    [data-theme="dark"] {
+      --bg: #0B1120;
+      --card: rgba(30, 41, 59, 0.88);
+      --card-solid: #1E293B;
+      --text: #F1F5F9;
+      --sub: #94A3B8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #38BDF8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --glass-bg: rgba(15, 23, 42, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100%; overscroll-behavior-y: none;
+    }
+    body.has-bg {
+      background-size: cover; background-position: center; background-attachment: fixed;
+    }
+    .app-header {
+      position: sticky; top: 0; z-index: 30;
+      padding: calc(var(--safe-top) + 10px) 14px 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .header-sub { font-size: 12px; color: var(--sub); margin-top: 1px; }
+    .week-ctrl { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      border: 1px solid var(--line); background: var(--card-solid); color: var(--text);
+      border-radius: 12px; height: 34px; min-width: 34px; padding: 0 10px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+    .icon-btn:active { transform: scale(0.95); opacity: 0.85; }
+
+    .page { display: none; padding: 10px 10px calc(92px + var(--safe-bottom)); }
+    .page.active { display: block; }
+
+    /* Schedule Grid */
+    .grid-wrap {
+      background: var(--card); border-radius: 18px; border: 1px solid var(--line);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .days-header {
+      display: grid; grid-template-columns: 38px repeat(7, 1fr);
+      border-bottom: 1px solid var(--line); background: var(--card-solid);
+    }
+    .day-cell {
+      text-align: center; padding: 8px 2px; font-size: 12px; font-weight: 600; color: var(--sub);
+    }
+    .day-cell .d-date { font-size: 10px; font-weight: 500; margin-top: 2px; opacity: 0.8; }
+    .day-cell.today { color: var(--accent); background: var(--accent-soft); border-radius: 10px; margin: 2px; }
+
+    .grid-body {
+      position: relative; display: grid; grid-template-columns: 38px repeat(7, 1fr);
+    }
+    .time-col { display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+    .time-slot {
+      height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-bottom: 1px dashed var(--line); font-size: 11px; color: var(--sub); padding: 2px;
+    }
+    .time-slot strong { font-size: 12px; color: var(--text); }
+    .time-slot span { font-size: 9px; opacity: 0.8; }
+
+    .day-col {
+      position: relative; border-right: 1px dashed var(--line); height: 648px; /* 12 * 54px */
+    }
+    .day-col:last-child { border-right: none; }
+    .slot-line { height: 54px; border-bottom: 1px dashed var(--line); }
+
+    .course-card {
+      position: absolute; left: 2px; right: 2px;
+      border-radius: 10px; padding: 5px 4px;
+      color: #fff; font-size: 11px; line-height: 1.25;
+      overflow: hidden; cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.15s ease;
+    }
+    .course-card:active { transform: scale(0.96); }
+    .course-card.inactive { opacity: 0.32; filter: grayscale(40%); }
+    .c-name { font-weight: 700; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .c-loc { font-size: 10px; opacity: 0.92; margin-top: 2px; word-break: break-all; }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+    .card p { margin: 0 0 10px; font-size: 13px; color: var(--sub); line-height: 1.55; }
+    .btn {
+      width: 100%; border: none; border-radius: 13px; padding: 12px 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: #fff; margin-top: 6px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn.secondary { background: var(--accent-soft); color: var(--accent); }
+    .btn.outline { background: transparent; border: 1px solid var(--line); color: var(--text); }
+    .btn.danger { background: rgba(239, 68, 68, 0.14); color: var(--danger); }
+    .btn:active { transform: scale(0.98); opacity: 0.9; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--card-solid); color: var(--text);
+      padding: 10px 12px; font-size: 14px; outline: none;
+    }
+    .code-box {
+      background: rgba(15, 23, 42, 0.06); border: 1px solid var(--line);
+      border-radius: 12px; padding: 10px; font-family: ui-monospace, monospace;
+      font-size: 11px; color: var(--text); word-break: break-all;
+      max-height: 88px; overflow-y: auto; margin-bottom: 8px;
+    }
+    [data-theme="dark"] .code-box { background: rgba(0, 0, 0, 0.3); }
+
+    .step-list { margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: var(--sub); line-height: 1.65; }
+    .step-list li { margin-bottom: 4px; }
+    .step-list strong { color: var(--text); }
+
+    /* Notice item */
+    .notice-item {
+      border: 1px solid var(--line); border-radius: 14px; padding: 13px;
+      margin-bottom: 10px; background: var(--card-solid);
+    }
+    .notice-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .notice-title { font-size: 15px; font-weight: 700; }
+    .badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+    }
+    .badge.pin { background: rgba(245, 158, 11, 0.16); color: #D97706; }
+    .notice-body { font-size: 13px; color: var(--text); line-height: 1.6; white-space: pre-wrap; }
+    .notice-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 11px; color: var(--sub); }
+
+    /* Bottom Floating Glass Tab Bar */
+    .tab-bar {
+      position: fixed; left: 14px; right: 14px; bottom: calc(12px + var(--safe-bottom));
+      z-index: 40; height: 62px; border-radius: 31px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--sub);
+      border-radius: 26px; cursor: pointer; position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-size: 11px; font-weight: 600; transition: all 0.2s ease;
+    }
+    .tab-btn .t-ico { font-size: 19px; line-height: 1; }
+    .tab-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .red-dot {
+      position: absolute; top: 7px; right: 24%; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--danger); display: none;
+    }
+    .red-dot.show { display: block; }
+
+    /* Modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(6px); display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-mask.show { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto;
+      background: var(--card-solid); border-radius: 24px 24px 0 0;
+      padding: 18px 16px calc(20px + var(--safe-bottom));
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; font-size: 17px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: calc(var(--safe-top) + 64px); left: 50%; transform: translateX(-50%);
+      z-index: 80; background: rgba(15, 23, 42, 0.9); color: #fff;
+      padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease; max-width: 88vw; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    .ios-tip {
+      background: var(--accent-soft); border: 1px solid rgba(14, 165, 233, 0.25);
+      border-radius: 14px; padding: 11px 13px; margin-bottom: 10px;
+      font-size: 12px; line-height: 1.5; color: var(--text);
+      display: none; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .ios-tip.show { display: flex; }
+  
+    /* Activation Gate Overlay */
+    .gate-overlay {
+      position: fixed; inset: 0; z-index: 120;
+      background: var(--bg);
+      display: none; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .gate-overlay.show { display: flex; }
+    .gate-card {
+      width: 100%; max-width: 360px;
+      background: var(--card-solid);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+      text-align: center;
+    }
+    .gate-icon {
+      width: 58px; height: 58px; border-radius: 18px;
+      margin: 0 auto 14px;
+      background: var(--accent-soft);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+    }
+    .gate-card h2 { margin: 0 0 8px; font-size: 20px; }
+    .gate-card p { margin: 0 0 18px; font-size: 13px; color: var(--sub); line-height: 1.55; }
+    .gate-input {
+      width: 100%; border: 1.5px solid var(--line); border-radius: 14px;
+      background: var(--bg); color: var(--text);
+      padding: 13px 14px; font-size: 16px; text-align: center;
+      letter-spacing: 2px; font-weight: 600; outline: none; margin-bottom: 10px;
+    }
+    .gate-input:focus { border-color: var(--accent); }
+    .gate-err { font-size: 12px; color: var(--danger); min-height: 18px; margin-bottom: 6px; }
+
+  </style>
+</head>
+<body>
+
+<!-- Activation Gate -->
+<div class="gate-overlay" id="activationGate">
+  <div class="gate-card">
+    <div class="gate-icon">🔐</div>
+    <h2>大学课表 · 校园激活</h2>
+    <p>首次使用请输入管理员下发的随机激活码（云端核销，激活一次后本机永久免输）。</p>
+    <input class="gate-input" id="gateCodeInput" type="text" placeholder="请输入激活码（如 K8M4-92PX）" autocomplete="off" onkeydown="if(event.key==='Enter')submitActivationCode()" />
+    <div class="gate-err" id="gateErrorMsg"></div>
+    <button class="btn" onclick="submitActivationCode()">立即激活进入</button>
+  </div>
+</div>
+
+
+<header class="app-header">
+  <div>
+    <div class="header-title" id="headerTitle">第 1 周</div>
+    <div class="header-sub" id="headerSub">大学课表 · iOS 轻量版</div>
+  </div>
+  <div class="week-ctrl" id="scheduleHeaderBtns">
+    <button class="icon-btn" onclick="changeWeek(-1)">‹</button>
+    <button class="icon-btn" onclick="jumpToCurrentWeek()">本周</button>
+    <button class="icon-btn" onclick="changeWeek(1)">›</button>
+    <button class="icon-btn primary" onclick="openCourseModal()">＋</button>
+  </div>
+</header>
+
+<!-- TAB 0: 课表 -->
+<section class="page active" id="page-schedule">
+  <div class="ios-tip" id="iosInstallTip">
+    <span>💡 点 Safari 底部「分享」→「添加到主屏幕」，像原生 App 一样全屏离线看课表。</span>
+    <button class="icon-btn" style="height:26px;font-size:11px" onclick="dismissInstallTip()">知道了</button>
+  </div>
+  <div class="grid-wrap" id="scheduleTouchArea">
+    <div class="days-header" id="daysHeader"></div>
+    <div class="grid-body" id="gridBody"></div>
+  </div>
+</section>
+
+<!-- TAB 1: 导入 -->
+<section class="page" id="page-import">
+  <div class="card">
+    <h3>🔖 Safari 一键抓教务课表（推荐）</h3>
+    <p>不用导出文件，在 iPhone Safari 打开学校正方教务的「个人课表查询」页面后，点一下收藏书签即可自动抓取并导回本课表。</p>
+    <ol class="step-list">
+      <li>点击下方 <strong>复制书签脚本</strong>。</li>
+      <li>在 Safari 点底部「分享」→「添加书签」随便存一个书签，名字改成 <strong>一键导入课表</strong>。</li>
+      <li>打开 Safari 书签栏 → 点右下角「编辑」→ 点进刚存的书签，把「网址」清空并粘贴脚本保存。</li>
+      <li>以后在 Safari 登录教务系统打开课表页，直接点这个书签即可 1 秒导入！</li>
+    </ol>
+    <div class="code-box" id="bookmarkletPreview"></div>
+    <button class="btn" onclick="copyBookmarklet()">📋 复制 Safari 一键抓课表脚本</button>
+  </div>
+
+  <div class="card">
+    <h3>📄 导入课表文件（JSON / 备份）</h3>
+    <p>支持直接导入从安卓版或同班同学导出的 JSON 课表文件，也可以把当前课表分享给同班同学。</p>
+    <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" onchange="handleJsonImport(event)" />
+    <div class="btn-row">
+      <button class="btn secondary" onclick="document.getElementById('jsonFileInput').click()">📥 导入 JSON 课表</button>
+      <button class="btn outline" onclick="exportJsonBackup()">📤 导出分享给同学</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📅 一键导入苹果自带日历（课前提醒 + 小组件）</h3>
+    <p>生成标准 <code>.ics</code> 日历文件，iPhone 点击后自动弹出苹果日历「全部添加」，立刻拥有系统级课前 15 分钟提醒与桌面日历小组件。</p>
+    <button class="btn secondary" onclick="exportIcsCalendar()">📅 导出到苹果日历（.ics）</button>
+  </div>
+</section>
+
+<!-- TAB 2: 公告 -->
+<section class="page" id="page-notices">
+  <div class="card" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <div style="font-size:15px;font-weight:700;">校园公告</div>
+      <div style="font-size:12px;color:var(--sub);" id="noticeStatusText">与安卓端实时同步</div>
+    </div>
+    <button class="icon-btn primary" onclick="syncNoticesAndStats(true)">刷新</button>
+  </div>
+  <div id="noticesContainer"></div>
+</section>
+
+<!-- TAB 3: 设置 -->
+<section class="page" id="page-settings">
+  <div class="card">
+    <h3>🎨 外观与主题</h3>
+    <div class="btn-row">
+      <button class="btn secondary" onclick="toggleTheme()">🌓 切换深色/浅色</button>
+      <button class="btn outline" onclick="document.getElementById('bgInput').click()">🖼️ 自定义背景图</button>
+    </div>
+    <input type="file" id="bgInput" accept="image/*" style="display:none" onchange="handleBgUpload(event)" />
+    <button class="btn outline" style="margin-top:8px;" onclick="clearBgImage()">清除背景图</button>
+  </div>
+
+  <div class="card">
+    <h3>🗓️ 学期开学日期（周一）</h3>
+    <p>设置本学期第 1 周的周一日期，软件会自动计算当前是第几周并高亮今天。</p>
+    <div class="field">
+      <input type="date" id="semesterStartInput" onchange="saveSemesterStart(this.value)" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>⚙️ 数据与版本</h3>
+    <p id="aboutStatsInfo">当前版本：iOS-PWA-1.1.0 · 数据仅保存在本机浏览器中</p>
+    <div class="btn-row">
+      <button class="btn outline" onclick="localStorage.removeItem(LS.ACTIVATED_CODE);updateGateVisibility();toast('已重置激活状态')">🔐 重新验证激活码</button>
+      <button class="btn danger" onclick="clearAllCourses()">🗑️ 清空全部课程</button>
+    </div>
+  </div>
+</section>
+
+<!-- Bottom Glass Tab Bar -->
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="schedule" onclick="switchTab('schedule')">
+    <span class="t-ico">📅</span><span>课表</span>
+  </button>
+  <button class="tab-btn" data-tab="import" onclick="switchTab('import')">
+    <span class="t-ico">📥</span><span>导入</span>
+  </button>
+  <button class="tab-btn" data-tab="notices" onclick="switchTab('notices')">
+    <span class="t-ico">📢</span><span>公告</span>
+    <span class="red-dot" id="noticeRedDot"></span>
+  </button>
+  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+    <span class="t-ico">⚙️</span><span>设置</span>
+  </button>
+</nav>
+
+<!-- Add / Edit Course Modal -->
+<div class="modal-mask" id="courseModal" onclick="if(event.target===this)closeCourseModal()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="modalTitle">添加课程</h3>
+      <button class="icon-btn" onclick="closeCourseModal()">关闭</button>
+    </div>
+    <input type="hidden" id="editCourseId" />
+    <div class="field"><label>课程名称 *</label><input id="fName" placeholder="例如：高等数学" /></div>
+    <div class="btn-row">
+      <div class="field"><label>上课地点</label><input id="fLoc" placeholder="如：二教 305" /></div>
+      <div class="field"><label>任课教师</label><input id="fTeacher" placeholder="选填" /></div>
+    </div>
+    <div class="btn-row">
+      <div class="field">
+        <label>星期</label>
+        <select id="fDay">
+          <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+          <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option><option value="7">周日</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>颜色</label>
+        <select id="fColor">
+          <option value="#0EA5E9">天空蓝</option><option value="#10B981">薄荷绿</option>
+          <option value="#F59E0B">琥珀橙</option><option value="#8B5CF6">丁香紫</option>
+          <option value="#EC4899">樱花粉</option><option value="#3B82F6">海洋蓝</option>
+          <option value="#14B8A6">青碧绿</option><option value="#EF4444">珊瑚红</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <div class="field"><label>开始节次 (1-12)</label><input type="number" id="fStart" min="1" max="12" value="1" /></div>
+      <div class="field"><label>结束节次 (1-12)</label><input type="number" id="fEnd" min="1" max="12" value="2" /></div>
+    </div>
+    <div class="field"><label>上课周次（如 1-16周、1-15单周、2,4,6-10周）</label><input id="fWeeks" value="1-16周" /></div>
+    <button class="btn" onclick="saveCourseFromModal()">保存课程</button>
+    <button class="btn danger" id="btnDeleteCourse" style="display:none;margin-top:8px;" onclick="deleteEditingCourse()">删除此课程</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const APP_VERSION = 'iOS-PWA-1.1.0';
+const GITHUB_REPO = 'niugood2127/Schedule';
+const DEFAULT_MIRRORS = [
+  'https://ghfast.top/',
+  'https://gh-proxy.com/',
+  'https://mirror.ghproxy.com/'
+];
+const PALETTE = ['#0EA5E9','#10B981','#F59E0B','#8B5CF6','#EC4899','#3B82F6','#14B8A6','#F97316'];
+const SECTION_TIMES = [
+  ['08:30','09:10'], ['09:20','10:00'], ['10:20','11:00'], ['11:10','11:50'],
+  ['14:00','14:40'], ['14:50','15:30'], ['15:40','16:20'], ['16:30','17:10'],
+  ['18:30','19:10'], ['19:20','20:00'], ['20:10','20:50'], ['21:00','21:40']
+];
+
+const LS = {
+  COURSES: 'kb_pwa_courses_v1',
+  SEMESTER_START: 'kb_pwa_semester_start',
+  THEME: 'kb_pwa_theme',
+  BG: 'kb_pwa_bg',
+  DEVICE_ID: 'kb_pwa_anon_device_id',
+  STATS_URL: 'kb_pwa_stats_url',
+  STATS_KEY: 'kb_pwa_stats_key',
+  NOTICES: 'kb_pwa_notices_cache',
+  DELETED_NOTICES: 'kb_pwa_deleted_notices',
+  LAST_SEEN_NOTICE: 'kb_pwa_last_seen_notice',
+  TIP_DISMISSED: 'kb_pwa_tip_dismissed',
+  ACTIVATED_CODE: 'kb_pwa_activated_code'
+};
+const FALLBACK_STATS_URL = 'https://stats.21272026.xyz';
+
+let courses = [];
+let viewingWeek = 1;
+let activeTab = 'schedule';
+let lastHeartbeatAt = 0;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function getOrCreateDeviceId() {
+  let id = localStorage.getItem(LS.DEVICE_ID);
+  if (!id) {
+    id = 'ios_' + (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)));
+    localStorage.setItem(LS.DEVICE_ID, id);
+  }
+  return id;
+}
+
+function parseWeeksString(str) {
+  const s = (str || '1-16周').replace(/\s+/g, '');
+  const isOdd = s.includes('单');
+  const isEven = s.includes('双');
+  const set = new Set();
+  const matches = s.match(/\d+(?:-\d+)?/g) || [];
+  for (const m of matches) {
+    if (m.includes('-')) {
+      const [a, b] = m.split('-').map(Number);
+      for (let w = Math.max(1, a); w <= Math.min(25, b); w++) {
+        if (isOdd && w % 2 === 0) continue;
+        if (isEven && w % 2 === 1) continue;
+        set.add(w);
+      }
+    } else {
+      const w = Number(m);
+      if (w >= 1 && w <= 25) set.add(w);
+    }
+  }
+  if (!set.size) for (let w = 1; w <= 16; w++) set.add(w);
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+function getSemesterStartDate() {
+  let saved = localStorage.getItem(LS.SEMESTER_START);
+  if (!saved) {
+    const now = new Date();
+    const day = now.getDay() || 7;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (day - 1));
+    saved = monday.toISOString().slice(0, 10);
+    localStorage.setItem(LS.SEMESTER_START, saved);
+  }
+  return saved;
+}
+
+function computeCurrentWeek() {
+  const startStr = getSemesterStartDate();
+  const [y, m, d] = startStr.split('-').map(Number);
+  const start = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((today - start) / 86400000);
+  return Math.max(1, Math.min(25, Math.floor(diffDays / 7) + 1));
+}
+
+function loadCourses() {
+  try {
+    courses = JSON.parse(localStorage.getItem(LS.COURSES) || '[]');
+    if (!Array.isArray(courses)) courses = [];
+  } catch { courses = []; }
+}
+
+function saveCourses() {
+  localStorage.setItem(LS.COURSES, JSON.stringify(courses));
+}
+
+function renderSchedule() {
+  const startStr = getSemesterStartDate();
+  const [y, m, d] = startStr.split('-').map(Number);
+  const weekMonday = new Date(y, m - 1, d + (viewingWeek - 1) * 7);
+  const now = new Date();
+  const curWeek = computeCurrentWeek();
+
+  document.getElementById('headerTitle').textContent = `第 ${viewingWeek} 周`;
+  document.getElementById('headerSub').textContent = viewingWeek === curWeek ? '本周课表' : `当前实际第 ${curWeek} 周`;
+
+  const dayNames = ['一', '二', '三', '四', '五', '六', '日'];
+  let headHtml = `<div class="day-cell">${weekMonday.getMonth() + 1}月</div>`;
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(weekMonday.getFullYear(), weekMonday.getMonth(), weekMonday.getDate() + i);
+    const isToday = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+    headHtml += `<div class="day-cell ${isToday ? 'today' : ''}">周${dayNames[i]}<div class="d-date">${dt.getDate()}</div></div>`;
+  }
+  document.getElementById('daysHeader').innerHTML = headHtml;
+
+  let timeCol = '<div class="time-col">';
+  for (let s = 1; s <= 12; s++) {
+    timeCol += `<div class="time-slot"><strong>${s}</strong><span>${SECTION_TIMES[s - 1][0]}</span></div>`;
+  }
+  timeCol += '</div>';
+
+  let colsHtml = timeCol;
+  for (let day = 1; day <= 7; day++) {
+    let slots = '';
+    for (let s = 0; s < 12; s++) slots += '<div class="slot-line"></div>';
+
+    const dayCourses = courses.filter(c => Number(c.dayOfWeek) === day);
+    let cards = '';
+    for (const c of dayCourses) {
+      const weeksArr = Array.isArray(c.weeks) && c.weeks.length ? c.weeks : parseWeeksString(c.weeksText);
+      const inWeek = weeksArr.includes(viewingWeek);
+      if (!inWeek) continue;
+      const start = Math.max(1, Math.min(12, Number(c.startSection) || 1));
+      const end = Math.max(start, Math.min(12, Number(c.endSection) || start));
+      const top = (start - 1) * 54 + 2;
+      const height = (end - start + 1) * 54 - 4;
+      const bg = c.colorHex || PALETTE[Math.abs(hashStr(c.name || '')) % PALETTE.length];
+      cards += `<div class="course-card" style="top:${top}px;height:${height}px;background:${bg}" onclick="openCourseModal('${c.id}')">
+        <div class="c-name">${escHtml(c.name)}</div>
+        <div class="c-loc">${escHtml(c.location ? '@' + c.location : '')}</div>
+      </div>`;
+    }
+    colsHtml += `<div class="day-col">${slots}${cards}</div>`;
+  }
+  document.getElementById('gridBody').innerHTML = colsHtml;
+}
+
+function hashStr(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i);
+  return h | 0;
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function changeWeek(delta) {
+  viewingWeek = Math.max(1, Math.min(25, viewingWeek + delta));
+  renderSchedule();
+}
+function jumpToCurrentWeek() {
+  viewingWeek = computeCurrentWeek();
+  renderSchedule();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('scheduleHeaderBtns').style.display = tab === 'schedule' ? 'flex' : 'none';
+  if (tab === 'schedule') renderSchedule();
+  if (tab === 'import') {
+    document.getElementById('headerTitle').textContent = '导入与导出';
+    document.getElementById('headerSub').textContent = 'Safari 一键抓课表 / 苹果日历提醒';
+  }
+  if (tab === 'notices') {
+    document.getElementById('headerTitle').textContent = '公告中心';
+    document.getElementById('headerSub').textContent = '实时同步校园通知';
+    markNoticesRead();
+    renderNotices();
+  }
+  if (tab === 'settings') {
+    document.getElementById('headerTitle').textContent = '设置';
+    document.getElementById('headerSub').textContent = `版本 ${APP_VERSION}`;
+    document.getElementById('semesterStartInput').value = getSemesterStartDate();
+  }
+}
+
+/* Course Modal */
+function openCourseModal(id) {
+  const modal = document.getElementById('courseModal');
+  const delBtn = document.getElementById('btnDeleteCourse');
+  if (id) {
+    const c = courses.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById('modalTitle').textContent = '编辑课程';
+    document.getElementById('editCourseId').value = c.id;
+    document.getElementById('fName').value = c.name || '';
+    document.getElementById('fLoc').value = c.location || '';
+    document.getElementById('fTeacher').value = c.teacher || '';
+    document.getElementById('fDay').value = String(c.dayOfWeek || 1);
+    document.getElementById('fStart').value = String(c.startSection || 1);
+    document.getElementById('fEnd').value = String(c.endSection || 2);
+    document.getElementById('fWeeks').value = c.weeksText || '1-16周';
+    document.getElementById('fColor').value = c.colorHex || '#0EA5E9';
+    delBtn.style.display = 'inline-flex';
+  } else {
+    document.getElementById('modalTitle').textContent = '添加课程';
+    document.getElementById('editCourseId').value = '';
+    document.getElementById('fName').value = '';
+    document.getElementById('fLoc').value = '';
+    document.getElementById('fTeacher').value = '';
+    document.getElementById('fDay').value = '1';
+    document.getElementById('fStart').value = '1';
+    document.getElementById('fEnd').value = '2';
+    document.getElementById('fWeeks').value = '1-16周';
+    document.getElementById('fColor').value = PALETTE[courses.length % PALETTE.length];
+    delBtn.style.display = 'none';
+  }
+  modal.classList.add('show');
+}
+function closeCourseModal() { document.getElementById('courseModal').classList.remove('show'); }
+
+function saveCourseFromModal() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) return toast('请填写课程名称');
+  const start = Math.max(1, Math.min(12, Number(document.getElementById('fStart').value) || 1));
+  const end = Math.max(start, Math.min(12, Number(document.getElementById('fEnd').value) || start));
+  const weeksText = document.getElementById('fWeeks').value.trim() || '1-16周';
+  const obj = {
+    id: document.getElementById('editCourseId').value || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    name,
+    location: document.getElementById('fLoc').value.trim(),
+    teacher: document.getElementById('fTeacher').value.trim(),
+    dayOfWeek: Number(document.getElementById('fDay').value) || 1,
+    startSection: start,
+    endSection: end,
+    weeksText,
+    weeks: parseWeeksString(weeksText),
+    colorHex: document.getElementById('fColor').value
+  };
+  const idx = courses.findIndex(x => x.id === obj.id);
+  if (idx >= 0) courses[idx] = obj; else courses.push(obj);
+  saveCourses();
+  closeCourseModal();
+  renderSchedule();
+  toast('已保存课程');
+}
+
+function deleteEditingCourse() {
+  const id = document.getElementById('editCourseId').value;
+  courses = courses.filter(x => x.id !== id);
+  saveCourses();
+  closeCourseModal();
+  renderSchedule();
+  toast('已删除课程');
+}
+
+/* Safari Bookmarklet Generator (正方教务通用抓取 -> URL Hash 跳回本页导入) */
+function buildBookmarkletCode() {
+  const origin = window.location.origin;
+  const rawFn = `(function(){try{var docs=[document];document.querySelectorAll('iframe').forEach(function(f){try{if(f.contentDocument)docs.push(f.contentDocument);}catch(e){}});var list=[];function pW(t){var s=(t||'1-16').replace(/\\s+/g,''),odd=s.indexOf('单')>=0,ev=s.indexOf('双')>=0,o=[];(s.match(/\\d+(?:-\\d+)?/g)||[]).forEach(function(m){if(m.indexOf('-')>=0){var p=m.split('-').map(Number);for(var w=p[0];w<=p[1];w++){if(odd&&w%2===0)continue;if(ev&&w%2===1)continue;o.push(w);}}else{o.push(Number(m));}});return o.length?o:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];}docs.forEach(function(doc){var tds=doc.querySelectorAll('#kbgrid_table_0 td[id*="-"], #ylkbTable td[id*="-"], td.td_wrap');tds.forEach(function(td){var id=td.id||'';var m=id.match(/^(\\d+)-(\\d+)/);if(!m)return;var day=Number(m[1]);if(day<1||day>7)return;var blocks=td.querySelectorAll('.timetable_con');if(!blocks.length)return;blocks.forEach(function(b){var txt=(b.innerText||'').split('\\n').map(function(x){return x.trim();}).filter(Boolean);if(!txt.length)return;var name=txt[0].replace(/【.*?】/g,'').trim();var full=txt.join(' ');var sm=full.match(/(\\d+)-(\\d+)节/)||full.match(/第(\\d+)(?:-(\\d+))?节/);var st=sm?Number(sm[1]):Number(m[2]);var ed=sm&&sm[2]?Number(sm[2]):st+1;var wm=full.match(/(\\d+(?:-\\d+)?(?:,\\d+(?:-\\d+)?)*周(?:\\([单双]\\)|[单双])?)/);var wText=wm?wm[1]:'1-16周';var loc='';for(var i=1;i<txt.length;i++){if(/教|楼|室|馆|场|区|机房|实验/.test(txt[i])&&!/周/.test(txt[i])){loc=txt[i].replace(/^(上课地点|教室)[:：]?/,'').trim();break;}}list.push({n:name,l:loc,d:day,s:st,e:ed,w:wText});});});});if(!list.length){alert('未在当前页面检测到课表，请确认已打开正方教务「个人课表查询」页面（且页面上已显示课表网格）。');return;}var json=JSON.stringify(list);var b64=btoa(unescape(encodeURIComponent(json)));location.href='${origin}/#import='+encodeURIComponent(b64);}catch(err){alert('抓取失败：'+err);}})();`;
+  return 'javascript:' + rawFn;
+}
+
+function copyBookmarklet() {
+  const code = buildBookmarkletCode();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => toast('已复制书签脚本！去 Safari 存成书签即可')).catch(() => fallbackCopy(code));
+  } else {
+    fallbackCopy(code);
+  }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('已复制书签脚本！'); } catch { toast('请长按上方代码框手动复制'); }
+  document.body.removeChild(ta);
+}
+
+function checkHashImport() {
+  const h = window.location.hash || '';
+  if (!h.startsWith('#import=')) return;
+  try {
+    const b64 = decodeURIComponent(h.slice(8));
+    const jsonStr = decodeURIComponent(escape(atob(b64)));
+    const arr = JSON.parse(jsonStr);
+    if (Array.isArray(arr) && arr.length > 0) {
+      const colorMap = {};
+      let colorIdx = 0;
+      courses = arr.map((item, i) => {
+        const name = item.n || item.name || '未命名课程';
+        if (!colorMap[name]) colorMap[name] = PALETTE[colorIdx++ % PALETTE.length];
+        const weeksText = item.w || item.weeksText || '1-16周';
+        return {
+          id: 'imp_' + Date.now() + '_' + i,
+          name,
+          location: item.l || item.location || '',
+          teacher: item.t || item.teacher || '',
+          dayOfWeek: Number(item.d || item.dayOfWeek || 1),
+          startSection: Number(item.s || item.startSection || 1),
+          endSection: Number(item.e || item.endSection || 2),
+          weeksText,
+          weeks: Array.isArray(item.weeks) ? item.weeks : parseWeeksString(weeksText),
+          colorHex: item.colorHex || colorMap[name]
+        };
+      });
+      saveCourses();
+      history.replaceState(null, '', window.location.pathname);
+      renderSchedule();
+      toast(`🎉 成功从 Safari 导入 ${courses.length} 节课程！`);
+    }
+  } catch (e) {
+    toast('导入链接解析失败，请重试');
+  }
+}
+
+/* JSON Backup Import / Export */
+function handleJsonImport(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const arr = Array.isArray(data) ? data : (Array.isArray(data.courses) ? data.courses : []);
+      if (!arr.length) return toast('文件中未找到有效课程');
+      courses = arr.map((c, i) => ({
+        id: c.id || ('j_' + Date.now() + '_' + i),
+        name: c.name || '未命名课程',
+        location: c.location || '',
+        teacher: c.teacher || '',
+        dayOfWeek: Number(c.dayOfWeek || 1),
+        startSection: Number(c.startSection || 1),
+        endSection: Number(c.endSection || 2),
+        weeksText: c.weeksText || '1-16周',
+        weeks: Array.isArray(c.weeks) && c.weeks.length ? c.weeks : parseWeeksString(c.weeksText),
+        colorHex: c.colorHex || PALETTE[i % PALETTE.length]
+      }));
+      saveCourses();
+      switchTab('schedule');
+      toast(`成功导入 ${courses.length} 门课程`);
+    } catch { toast('JSON 文件格式不正确'); }
+    ev.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function exportJsonBackup() {
+  if (!courses.length) return toast('当前课表为空，先添加或导入课程吧');
+  const blob = new Blob([JSON.stringify(courses, null, 2)], { type: 'application/json;charset=utf-8' });
+  downloadBlob(blob, '大学课表_分享备份.json');
+}
+
+/* Apple Calendar (.ics) Export with 15-min VALARM */
+function exportIcsCalendar() {
+  if (!courses.length) return toast('请先导入或添加课程');
+  const [sy, sm, sd] = getSemesterStartDate().split('-').map(Number);
+  const pad = n => String(n).padStart(2, '0');
+  const fmtDt = (dt, hhmm) => {
+    const [hh, mm] = hhmm.split(':').map(Number);
+    return `${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}T${pad(hh)}${pad(mm)}00`;
+  };
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//UniversitySchedule//iOS PWA//CN',
+    'CALSCALE:GREGORIAN',
+    'X-WR-CALNAME:大学课表',
+    'X-WR-TIMEZONE:Asia/Shanghai'
+  ];
+  for (const c of courses) {
+    const weeks = Array.isArray(c.weeks) && c.weeks.length ? c.weeks : parseWeeksString(c.weeksText);
+    const st = SECTION_TIMES[Math.max(0, Math.min(11, (c.startSection || 1) - 1))][0];
+    const ed = SECTION_TIMES[Math.max(0, Math.min(11, (c.endSection || 1) - 1))][1];
+    for (const w of weeks) {
+      const dt = new Date(sy, sm - 1, sd + (w - 1) * 7 + ((c.dayOfWeek || 1) - 1));
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:${c.id}-w${w}@21272026.xyz`,
+        `DTSTART;TZID=Asia/Shanghai:${fmtDt(dt, st)}`,
+        `DTEND;TZID=Asia/Shanghai:${fmtDt(dt, ed)}`,
+        `SUMMARY:${(c.name || '').replace(/[,;]/g, ' ')}`,
+        `LOCATION:${(c.location || '').replace(/[,;]/g, ' ')}`,
+        `DESCRIPTION:第${w}周 ${c.teacher ? '教师：' + c.teacher : ''}`,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT15M',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:即将上课：${c.name} ${c.location || ''}`,
+        'END:VALARM',
+        'END:VEVENT'
+      );
+    }
+  }
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  downloadBlob(blob, '大学课表.ics');
+  toast('已生成苹果日历文件，点击下载文件即可添加到日历');
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 800);
+}
+
+/* Notices & Stats Sync (shares notice.json + stats.21272026.xyz with Android) */
+async function syncNoticesAndStats(manual = false, skipHeartbeat = false) {
+  const ts = Date.now();
+  const rawUrl = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/notice.json?t=${ts}`;
+  const urls = [
+    ...DEFAULT_MIRRORS.map(m => m + rawUrl),
+    rawUrl
+  ];
+  let payload = null;
+  for (const u of urls) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const res = await fetch(u, { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (text.trim().startsWith('{')) {
+        payload = JSON.parse(text);
+        break;
+      }
+    } catch {}
+  }
+
+  if (payload) {
+    localStorage.setItem(LS.NOTICES, JSON.stringify(payload));
+
+    if (payload.statsUrl && payload.statsAnonKey) {
+      localStorage.setItem(LS.STATS_URL, payload.statsUrl.trim());
+      localStorage.setItem(LS.STATS_KEY, payload.statsAnonKey.trim());
+    }
+    updateUnreadDot(payload);
+    if (activeTab === 'notices') renderNotices();
+    if (manual) toast('公告已同步最新');
+  } else if (manual) {
+    toast('网络较慢，已显示本地缓存公告');
+  }
+
+  if (!skipHeartbeat) reportUsageHeartbeat(manual);
+}
+
+async function reportUsageHeartbeat(force = false) {
+  if (!isActivated()) return;
+  const statsUrl = localStorage.getItem(LS.STATS_URL) || '';
+  const anonKey = localStorage.getItem(LS.STATS_KEY) || '';
+  if (!statsUrl || !anonKey) return;
+  const now = Date.now();
+  if (!force && now - lastHeartbeatAt < 60000) return;
+  lastHeartbeatAt = now;
+
+  try {
+    const headers = { 'Content-Type': 'application/json; charset=utf-8', 'apikey': anonKey };
+    if (!anonKey.startsWith('sb_')) headers['Authorization'] = 'Bearer ' + anonKey;
+    const res = await fetch(`${statsUrl.replace(/\/+$/, '')}/rest/v1/rpc/ping_device`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ p_device_id: getOrCreateDeviceId(), p_version: APP_VERSION })
+    });
+    if (!res.ok) lastHeartbeatAt = 0;
+  } catch {
+    lastHeartbeatAt = 0;
+  }
+}
+
+function getCachedNoticesList() {
+  try {
+    const obj = JSON.parse(localStorage.getItem(LS.NOTICES) || '{}');
+    const deleted = new Set(JSON.parse(localStorage.getItem(LS.DELETED_NOTICES) || '[]'));
+    let list = Array.isArray(obj.notices) ? obj.notices : [];
+    if (!list.length && obj.enabled && obj.message) {
+      list = [{ id: obj.id || 'legacy', title: obj.title || '公告', message: obj.message, pinned: !!obj.pinned, updatedAt: obj.updatedAt || '' }];
+    }
+    return list.filter(n => n.enabled !== false && (n.pinned || !deleted.has(n.id)));
+  } catch { return []; }
+}
+
+function updateUnreadDot() {
+  const list = getCachedNoticesList();
+  const lastSeen = localStorage.getItem(LS.LAST_SEEN_NOTICE) || '';
+  const hasNew = list.length > 0 && list[0].id !== lastSeen;
+  document.getElementById('noticeRedDot').classList.toggle('show', hasNew && activeTab !== 'notices');
+}
+
+function markNoticesRead() {
+  const list = getCachedNoticesList();
+  if (list.length > 0) localStorage.setItem(LS.LAST_SEEN_NOTICE, list[0].id);
+  document.getElementById('noticeRedDot').classList.remove('show');
+}
+
+function deleteLocalNotice(id) {
+  const deleted = new Set(JSON.parse(localStorage.getItem(LS.DELETED_NOTICES) || '[]'));
+  deleted.add(id);
+  localStorage.setItem(LS.DELETED_NOTICES, JSON.stringify(Array.from(deleted)));
+  renderNotices();
+}
+
+function renderNotices() {
+  const list = getCachedNoticesList();
+  const box = document.getElementById('noticesContainer');
+  if (!list.length) {
+    box.innerHTML = '<div class="card"><p style="text-align:center;margin:12px 0;">暂无校园公告</p></div>';
+    return;
+  }
+  box.innerHTML = list.map(n => `
+    <div class="notice-item">
+      <div class="notice-head">
+        <div class="notice-title">${escHtml(n.title || '通知')}</div>
+        <span class="badge ${n.pinned ? 'pin' : ''}">${n.pinned ? '置顶' : '公告'}</span>
+      </div>
+      <div class="notice-body">${escHtml(n.message || '')}</div>
+      <div class="notice-foot">
+        <span>${escHtml(n.updatedAt || '')}</span>
+        <div>
+          ${n.url ? `<a href="${escHtml(n.url)}" target="_blank" style="color:var(--accent);margin-right:10px;text-decoration:none;font-weight:600;">查看详情</a>` : ''}
+          ${!n.pinned ? `<a href="javascript:void(0)" onclick="deleteLocalNotice('${escHtml(n.id)}')" style="color:var(--sub);text-decoration:none;">删除</a>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* Theme, Background & Settings */
+function applyTheme() {
+  const saved = localStorage.getItem(LS.THEME);
+  const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.getElementById('metaThemeColor').setAttribute('content', dark ? '#0B1120' : '#0EA5E9');
+}
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  localStorage.setItem(LS.THEME, isDark ? 'light' : 'dark');
+  applyTheme();
+}
+function applyBgImage() {
+  const bg = localStorage.getItem(LS.BG);
+  if (bg) {
+    document.body.style.backgroundImage = `url(${bg})`;
+    document.body.classList.add('has-bg');
+  } else {
+    document.body.style.backgroundImage = '';
+    document.body.classList.remove('has-bg');
+  }
+}
+function handleBgUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      localStorage.setItem(LS.BG, reader.result);
+      applyBgImage();
+      toast('背景图已设置');
+    } catch { toast('图片太大，请换一张小一点的图片'); }
+  };
+  reader.readAsDataURL(file);
+}
+function clearBgImage() {
+  localStorage.removeItem(LS.BG);
+  applyBgImage();
+  toast('已清除背景图');
+}
+function saveSemesterStart(val) {
+  if (!val) return;
+  localStorage.setItem(LS.SEMESTER_START, val);
+  viewingWeek = computeCurrentWeek();
+  renderSchedule();
+  toast('开学日期已更新');
+}
+function clearAllCourses() {
+  if (!confirm('确定要清空全部课程吗？')) return;
+  courses = [];
+  saveCourses();
+  renderSchedule();
+  toast('已清空课程');
+}
+function dismissInstallTip() {
+  localStorage.setItem(LS.TIP_DISMISSED, '1');
+  document.getElementById('iosInstallTip').classList.remove('show');
+}
+
+/* Swipe left/right to switch week */
+let touchStartX = 0;
+document.getElementById('scheduleTouchArea').addEventListener('touchstart', e => {
+  touchStartX = e.changedTouches[0].screenX;
+}, { passive: true });
+document.getElementById('scheduleTouchArea').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(dx) > 65) changeWeek(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+/* Activation Gate Logic (Backend Supabase Verification) */
+function isActivated() {
+  return Boolean((localStorage.getItem(LS.ACTIVATED_CODE) || '').trim());
+}
+function updateGateVisibility() {
+  const gate = document.getElementById('activationGate');
+  if (!gate) return;
+  gate.classList.toggle('show', !isActivated());
+}
+async function ensureStatsConfigLoaded() {
+  let url = localStorage.getItem(LS.STATS_URL) || '';
+  let key = localStorage.getItem(LS.STATS_KEY) || '';
+  if (url && key) return { url, key };
+  await syncNoticesAndStats(false, true);
+  url = localStorage.getItem(LS.STATS_URL) || FALLBACK_STATS_URL;
+  key = localStorage.getItem(LS.STATS_KEY) || '';
+  return { url, key };
+}
+async function submitActivationCode() {
+  const input = document.getElementById('gateCodeInput');
+  const errEl = document.getElementById('gateErrorMsg');
+  const val = (input.value || '').trim().toUpperCase();
+  if (!val) {
+    errEl.textContent = '请输入激活码';
+    return;
+  }
+  errEl.style.color = 'var(--sub)';
+  errEl.textContent = '正在云端核销激活码，请稍候...';
+  try {
+    const cfg = await ensureStatsConfigLoaded();
+    if (!cfg.url || !cfg.key) {
+      errEl.style.color = 'var(--danger)';
+      errEl.textContent = '未能拉取到验证配置，请检查网络后重试';
+      return;
+    }
+    const headers = { 'Content-Type': 'application/json; charset=utf-8', 'apikey': cfg.key };
+    if (!cfg.key.startsWith('sb_')) headers['Authorization'] = 'Bearer ' + cfg.key;
+    const res = await fetch(`${cfg.url.replace(/\/+$/, '')}/rest/v1/rpc/verify_activation_code`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ p_code: val, p_device_id: getOrCreateDeviceId() })
+    });
+    const text = await res.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+    if (res.ok && data && data.ok === true) {
+      localStorage.setItem(LS.ACTIVATED_CODE, val);
+      errEl.textContent = '';
+      updateGateVisibility();
+      toast('🎉 激活成功，欢迎使用大学课表！');
+      checkHashImport();
+      renderSchedule();
+      reportUsageHeartbeat(true);
+    } else {
+      errEl.style.color = 'var(--danger)';
+      errEl.textContent = (data && data.message) ? data.message : `激活失败（HTTP ${res.status}），请核对激活码`;
+    }
+  } catch (e) {
+    errEl.style.color = 'var(--danger)';
+    errEl.textContent = '网络请求失败，请检查网络连接后重试';
+  }
+}
+
+/* Init */
+applyTheme();
+applyBgImage();
+loadCourses();
+viewingWeek = computeCurrentWeek();
+checkHashImport();
+renderSchedule();
+document.getElementById('bookmarkletPreview').textContent = buildBookmarkletCode();
+
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (!isStandalone && !localStorage.getItem(LS.TIP_DISMISSED)) {
+  document.getElementById('iosInstallTip').classList.add('show');
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+updateGateVisibility();
+syncNoticesAndStats(false, !isActivated());
+</script>
+</body>
+</html>

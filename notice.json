@@ -5,9 +5,9 @@
   "content": "",
   "url": "",
   "pinned": false,
-  "latestVersion": "3.8.1",
-  "updateMode": "optional",
-  "updateNotes": "本次跟新修复了已知bug，修复了跟新之后原安装存留问题。",
+  "latestVersion": "3.8.2",
+  "updateMode": "none",
+  "updateNotes": "本次跟新修复了已知bug",
   "statsUrl": "https:\/\/stats.21272026.xyz",
   "statsAnonKey": "sb_publishable_EJ_hVEuhe5mMZLPDuHBYNA_EFKQLelm",
   "mirrors": [
